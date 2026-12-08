@@ -3,13 +3,14 @@ ArrayList<MoodObservation> observations = new ArrayList<MoodObservation>();
 
 int totalDays = 1;
 
-final float plotLeft = 55;
-final float plotRight = 520;
-final float plotTop = 165;
-final float plotBottom = 455;
+// Expanded graph dimensions
+final float plotLeft = 85;
+final float plotRight = 890;
+final float plotTop = 175;
+final float plotBottom = 780;
 
 void setup() {
-  size(800, 540);
+  size(1300, 880);
 
   Table moodData = loadTable("mood_data.csv", "header");
 
@@ -47,7 +48,7 @@ void setup() {
 
     float timeValue = hour + minute / 60.0;
 
-    // Convert the observation's time and day into a position.
+    // Convert time and day into graph positions.
     float x = map(constrain(timeValue, 7, 23), 7, 23, plotLeft, plotRight);
 
     float y;
@@ -57,9 +58,9 @@ void setup() {
       y = map(dayNumber, 1, totalDays, plotTop, plotBottom);
     }
 
-    // Small offsets help make overlapping observations easier to see.
-    x += (i % 5 - 2) * 2.5;
-    y += ((i / 5) % 3 - 1) * 2;
+    // Small offsets help separate observations that overlap.
+    x += (i % 5 - 2) * 3;
+    y += ((i / 5) % 3 - 1) * 2.5;
 
     MoodObservation observation = new MoodObservation(
       i + 1, dayNumber, time, emotion, intensity, context, x, y
@@ -97,6 +98,7 @@ void draw() {
 void drawHeading() {
   fill(30);
   textSize(24);
+  textAlign(LEFT);
   text("100 Moments of Me", 30, 40);
 
   textSize(13);
@@ -106,6 +108,7 @@ void drawHeading() {
 void drawProgress() {
   fill(30);
   textSize(14);
+  textAlign(LEFT);
   text(observations.size() + " / 100 observations", 30, 95);
 
   noFill();
@@ -147,19 +150,21 @@ void drawTimeline() {
   // Time labels.
   fill(30);
   noStroke();
-  textSize(12);
+  textSize(13);
   textAlign(CENTER);
 
   for (int hour : hours) {
     float x = map(hour, 7, 23, plotLeft, plotRight);
     String label = nf(hour, 2) + ":00";
-    text(label, x, 505);
+    text(label, x, 815);
   }
 
-  text("Time of day", (plotLeft + plotRight) / 2, 525);
+  textSize(14);
+  text("Time of day", (plotLeft + plotRight) / 2, 845);
 
   // Day labels.
   textAlign(LEFT);
+  textSize(12);
 
   for (int day = 1; day <= totalDays; day++) {
     float y;
@@ -170,7 +175,7 @@ void drawTimeline() {
       y = map(day, 1, totalDays, plotTop, plotBottom);
     }
 
-    text("Day " + day, 5, y + 4);
+    text("Day " + day, 20, y + 4);
   }
 }
 
@@ -181,41 +186,41 @@ void drawLegend() {
   };
 
   fill(30);
-  textSize(14);
+  textSize(16);
   textAlign(LEFT);
-  text("Emotion key", 560, 85);
+  text("Emotion key", 950, 85);
 
   for (int i = 0; i < emotions.length; i++) {
     fill(getEmotionColour(emotions[i]));
     noStroke();
-    ellipse(570, 110 + i * 28, 15, 15);
+    ellipse(960, 120 + i * 34, 17, 17);
 
     fill(30);
-    textSize(12);
+    textSize(14);
 
     int count = countEmotion(emotions[i]);
-    text(emotions[i] + " (" + count + ")", 590, 115 + i * 28);
+    text(emotions[i] + " (" + count + ")", 985, 125 + i * 34);
   }
 }
 
 void drawIntensityKey() {
   fill(30);
-  textSize(14);
+  textSize(16);
   textAlign(LEFT);
-  text("Mood intensity", 560, 340);
+  text("Mood intensity", 950, 420);
 
   for (int i = 1; i <= 5; i++) {
-    int circleSize = i * 5;
+    int circleSize = i * 6;
 
     fill(100);
     noStroke();
 
-    float circleY = 365 + (i - 1) * 24;
-    ellipse(570, circleY, circleSize, circleSize);
+    float circleY = 460 + (i - 1) * 34;
+    ellipse(960, circleY, circleSize, circleSize);
 
     fill(30);
-    textSize(12);
-    text("Level " + i, 595, circleY + 5);
+    textSize(14);
+    text("Level " + i, 990, circleY + 5);
   }
 }
 
@@ -300,36 +305,45 @@ class MoodObservation {
     return dist(mouseX, mouseY, x, y) < displaySize / 2 + 3;
   }
 
-  // Show extra information when an observation is selected by hovering.
+  // Display a larger tooltip when hovering over a circle.
   void displayTooltip() {
     String firstLine = "Day " + dayNumber + " at " + time;
     String secondLine = emotion + " | Intensity: " + intensity;
-    String thirdLine = context;
 
-    float boxWidth = 205;
-    float boxHeight = 65;
+    float boxWidth = 330;
+    float boxHeight = 115;
 
-    float boxX = mouseX + 15;
-    float boxY = mouseY + 15;
+    float boxX = mouseX + 20;
+    float boxY = mouseY + 20;
 
-    if (boxX + boxWidth > width) {
-      boxX = mouseX - boxWidth - 15;
+    // Keep the tooltip inside the window.
+    if (boxX + boxWidth > width - 10) {
+      boxX = mouseX - boxWidth - 20;
     }
 
-    if (boxY + boxHeight > height) {
-      boxY = mouseY - boxHeight - 15;
+    if (boxY + boxHeight > height - 10) {
+      boxY = mouseY - boxHeight - 20;
     }
 
+    boxX = constrain(boxX, 10, width - boxWidth - 10);
+    boxY = constrain(boxY, 10, height - boxHeight - 10);
+
+    // Draw the larger tooltip background.
     fill(40);
     noStroke();
-    rect(boxX, boxY, boxWidth, boxHeight, 6);
+    rect(boxX, boxY, boxWidth, boxHeight, 8);
 
+    // Display the observation information.
     fill(255);
-    textSize(11);
-    textAlign(LEFT);
+    textAlign(LEFT, TOP);
+    textSize(15);
 
-    text(firstLine, boxX + 10, boxY + 16);
-    text(secondLine, boxX + 10, boxY + 33);
-    text(thirdLine, boxX + 10, boxY + 50);
+    text(firstLine, boxX + 14, boxY + 13);
+    text(secondLine, boxX + 14, boxY + 38);
+
+    // Allow longer context descriptions to wrap.
+    textSize(14);
+    textLeading(19);
+    text(context, boxX + 14, boxY + 67, boxWidth - 28, 40);
   }
 }
